@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard Diário</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg:           #f5f6fa;
+      --card:         #ffffff;
+      --border:       #e5e7eb;
+      --text:         #1a1d23;
+      --muted:        #6b7280;
+      --accent:       #4f46e5;
+      --accent-light: #eef2ff;
+      --green:        #059669;
+      --green-light:  #ecfdf5;
+      --red:          #dc2626;
+      --red-light:    #fef2f2;
+      --radius:       14px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── Login ── */
+    #loginScreen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .login-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 48px 40px;
+      text-align: center;
+      max-width: 380px;
+      width: 100%;
+    }
+    .login-icon { font-size: 40px; margin-bottom: 16px; }
+    .login-card h1 { font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+    .login-card p  { color: var(--muted); font-size: 14px; line-height: 1.6; }
+    .google-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: white;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 24px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--text);
+      text-decoration: none;
+      margin-top: 28px;
+      transition: all 0.15s;
+    }
+    .google-btn:hover { background: #f8f9fa; border-color: #bbb; }
+    .google-logo { width: 20px; height: 20px; }
+
+    /* ── Dashboard ── */
+    #dashboard { display: none; padding: 24px 20px; }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 24px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .header-left h1 { font-size: 20px; font-weight: 700; }
+    .header-left .date { color: var(--muted); font-size: 13px; margin-top: 3px; text-transform: capitalize; }
+    .header-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .user-info { display: flex; align-items: center; gap: 8px; }
+    .user-avatar {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      object-fit: cover;
+    }
+    .user-name { font-size: 13px; font-weight: 500; color: var(--muted); }
+    .btn {
+      border: 1px solid var(--border);
+      background: white;
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--text);
+      transition: all 0.15s;
+      text-decoration: none;
+    }
+    .btn:hover { background: #f3f4f6; }
+    .btn-primary { background: var(--accent); color: white; border-color: var(--accent); }
+    .btn-primary:hover { opacity: 0.88; background: var(--accent); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* ── Grid ── */
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+
+    /* ── Cards ── */
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+    .card-title {
+      font-size: 12px; font-weight: 700; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.06em;
+      margin-bottom: 16px; display: flex; align-items: center; gap: 6px;
+    }
+    .count-badge {
+      background: var(--accent-light); color: var(--accent);
+      border-radius: 99px; padding: 1px 7px;
+      font-size: 11px; font-weight: 700; display: none;
+    }
+
+    /* ── Loading / Empty ── */
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner {
+      display: inline-block; width: 14px; height: 14px;
+      border: 2px solid var(--border); border-top-color: var(--accent);
+      border-radius: 50%; animation: spin 0.7s linear infinite;
+      vertical-align: middle; margin-right: 6px;
+    }
+    .loading { color: var(--muted); font-size: 13px; padding: 16px 0; text-align: center; }
+    .empty   { text-align: center; color: var(--muted); font-size: 13px; padding: 24px 0; }
+
+    /* ── Tasks ── */
+    .task-input-row { display: flex; gap: 8px; margin-bottom: 14px; }
+    .task-input {
+      flex: 1; border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 12px; font-size: 14px; color: var(--text);
+      outline: none; font-family: inherit; background: #fafafa;
+    }
+    .task-input:focus { border-color: var(--accent); background: white; }
+    .add-btn {
+      background: var(--accent); color: white; border: none;
+      border-radius: 8px; padding: 8px 14px; cursor: pointer;
+      font-size: 13px; font-weight: 700; white-space: nowrap;
+    }
+    .add-btn:hover { opacity: 0.88; }
+    .task-item {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 9px 0; border-bottom: 1px solid #f3f4f6;
+    }
+    .task-item:last-child { border-bottom: none; }
+    .task-check {
+      width: 18px; height: 18px; border: 2px solid var(--border);
+      border-radius: 5px; cursor: pointer; flex-shrink: 0; margin-top: 1px;
+      display: flex; align-items: center; justify-content: center; transition: all 0.15s;
+    }
+    .task-check:hover { border-color: var(--accent); }
+    .task-check.checked { background: var(--green); border-color: var(--green); }
+    .task-check.checked::after { content: "✓"; color: white; font-size: 11px; font-weight: 800; }
+    .task-text { flex: 1; font-size: 14px; line-height: 1.4; word-break: break-word; }
+    .task-text.done { text-decoration: line-through; color: var(--muted); }
+    .task-delete {
+      color: #d1d5db; cursor: pointer; font-size: 18px; line-height: 1;
+      opacity: 0; transition: opacity 0.15s, color 0.15s; padding: 0 2px;
+    }
+    .task-item:hover .task-delete { opacity: 1; }
+    .task-delete:hover { color: var(--red); }
+    .ticktick-note {
+      background: var(--accent-light); border-radius: 8px;
+      padding: 10px 12px; font-size: 12px; color: var(--accent);
+      margin-top: 14px; line-height: 1.5;
+    }
+
+    /* ── Calendar ── */
+    .event-item { padding: 10px 0; border-bottom: 1px solid #f3f4f6; }
+    .event-item:last-child { border-bottom: none; }
+    .event-row { display: flex; align-items: flex-start; gap: 10px; }
+    .event-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--accent); flex-shrink: 0; margin-top: 5px;
+    }
+    .event-time  { font-size: 12px; color: var(--muted); margin-bottom: 2px; }
+    .event-title { font-size: 14px; font-weight: 500; }
+    .event-loc   { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    /* ── Emails ── */
+    .email-item { padding: 10px 0; border-bottom: 1px solid #f3f4f6; }
+    .email-item:last-child { border-bottom: none; }
+    .email-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 3px; }
+    .email-sender  { font-size: 13px; font-weight: 600; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .email-subject { font-size: 13px; line-height: 1.35; }
+    .email-snippet { font-size: 12px; color: var(--muted); margin-top: 3px; line-height: 1.4; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .email-tag { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+    .tag-acao  { background: var(--red-light);    color: var(--red); }
+    .tag-info  { background: var(--accent-light);  color: var(--accent); }
+    .tag-notif { background: #f3f4f6; color: var(--muted); }
+  </style>
+</head>
+<body>
+
+<!-- ── Login screen ── -->
+<div id="loginScreen" style="display:none">
+  <div class="login-card">
+    <div class="login-icon">📋</div>
+    <h1>Dashboard Diário</h1>
+    <p>Suas prioridades, agenda e e-mails<br>em um só lugar.</p>
+    <a href="/auth/login" class="google-btn">
+      <svg class="google-logo" viewBox="0 0 24 24">
+        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+        <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+      </svg>
+      Entrar com Google
+    </a>
+  </div>
+</div>
+
+<!-- ── Dashboard ── -->
+<div id="dashboard">
+  <div class="header">
+    <div class="header-left">
+      <h1>📋 Dashboard Diário</h1>
+      <div class="date" id="dateDisplay"></div>
+    </div>
+    <div class="header-right">
+      <div class="user-info">
+        <img id="userAvatar" class="user-avatar" src="" alt="" style="display:none">
+        <span class="user-name" id="userName"></span>
+      </div>
+      <button class="btn btn-primary" id="reloadBtn" onclick="loadAll()">↻ Atualizar</button>
+      <a href="/auth/logout" class="btn">Sair</a>
+    </div>
+  </div>
+
+  <div class="grid">
+
+    <!-- Col 1: Prioridades -->
+    <div class="card">
+      <div class="card-title">📌 Minhas Prioridades</div>
+      <div class="task-input-row">
+        <input type="text" class="task-input" id="taskInput"
+          placeholder="Nova tarefa..."
+          onkeydown="if(event.key==='Enter') addTask()">
+        <button class="add-btn" onclick="addTask()">+ Add</button>
+      </div>
+      <div id="taskList"></div>
+      <div class="ticktick-note">
+        💡 Adicione suas tarefas do TickTick aqui. Ficam salvas entre sessões.
+      </div>
+    </div>
+
+    <!-- Col 2: Agenda -->
+    <div class="card">
+      <div class="card-title">
+        📅 Agenda de Hoje
+        <span class="count-badge" id="eventCount"></span>
+      </div>
+      <div id="calendarContent">
+        <div class="loading"><span class="spinner"></span>Carregando...</div>
+      </div>
+    </div>
+
+    <!-- Col 3: E-mails -->
+    <div class="card">
+      <div class="card-title">
+        📧 E-mails Não Lidos
+        <span class="count-badge" id="emailCount"></span>
+      </div>
+      <div id="emailContent">
+        <div class="loading"><span class="spinner"></span>Carregando...</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+function esc(s) {
+  return String(s||"")
+    .replace(/&/g,"&amp;").replace(/</g,"&lt;")
+    .replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+// ── Auth check ──────────────────────────────────────────────────────────────
+async function init() {
+  const resp = await fetch("/api/me").catch(() => null);
+  if (!resp || !resp.ok) { showLogin(); return; }
+  const data = await resp.json();
+  if (!data.logged_in) { showLogin(); return; }
+
+  document.getElementById("userName").textContent = data.name || data.email;
+  if (data.picture) {
+    const av = document.getElementById("userAvatar");
+    av.src     = data.picture;
+    av.style.display = "block";
+  }
+  showDashboard();
+  loadAll();
+}
+
+function showLogin()     { document.getElementById("loginScreen").style.display = "flex"; }
+function showDashboard() {
+  document.getElementById("dashboard").style.display = "block";
+  document.getElementById("dateDisplay").textContent = new Date().toLocaleDateString("pt-BR", {
+    weekday: "long", year: "numeric", month: "long", day: "numeric"
+  });
+}
+
+// ── Tasks (localStorage) ────────────────────────────────────────────────────
+const TASKS_KEY = "dashboard_tasks_v2";
+let tasks = [];
+try { tasks = JSON.parse(localStorage.getItem(TASKS_KEY) || "[]"); } catch(e) {}
+
+function saveTasks() { try { localStorage.setItem(TASKS_KEY, JSON.stringify(tasks)); } catch(e) {} }
+
+function renderTasks() {
+  const el = document.getElementById("taskList");
+  if (!tasks.length) {
+    el.innerHTML = "<div class='empty'>Adicione suas prioridades do dia.</div>";
+    return;
+  }
+  el.innerHTML = tasks.map((t, i) => `
+    <div class="task-item">
+      <div class="task-check ${t.done?"checked":""}" onclick="toggleTask(${i})"></div>
+      <div class="task-text ${t.done?"done":""}">${esc(t.text)}</div>
+      <span class="task-delete" onclick="deleteTask(${i})">×</span>
+    </div>`).join("");
+}
+
+function addTask() {
+  const input = document.getElementById("taskInput");
+  const text  = input.value.trim();
+  if (!text) return;
+  tasks.unshift({ text, done: false });
+  saveTasks(); renderTasks();
+  input.value = "";
+}
+function toggleTask(i) { tasks[i].done = !tasks[i].done; saveTasks(); renderTasks(); }
+function deleteTask(i)  { tasks.splice(i,1); saveTasks(); renderTasks(); }
+
+renderTasks();
+
+// ── Calendar ────────────────────────────────────────────────────────────────
+async function loadCalendar() {
+  const el    = document.getElementById("calendarContent");
+  const badge = document.getElementById("eventCount");
+  el.innerHTML = "<div class='loading'><span class='spinner'></span>Carregando...</div>";
+  badge.style.display = "none";
+
+  try {
+    const resp = await fetch("/api/calendar");
+    if (!resp.ok) throw new Error();
+    const data  = await resp.json();
+    const items = data.items || [];
+
+    if (!items.length) {
+      el.innerHTML = "<div class='empty'>📭 Nenhum evento hoje.</div>";
+      return;
+    }
+    badge.textContent    = items.length;
+    badge.style.display  = "inline-block";
+
+    el.innerHTML = items.map(ev => {
+      const s    = ev.start?.dateTime ? new Date(ev.start.dateTime) : null;
+      const e    = ev.end?.dateTime   ? new Date(ev.end.dateTime)   : null;
+      const time = s
+        ? s.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}) +
+          (e ? " – " + e.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}) : "")
+        : "Dia inteiro";
+      return `<div class="event-item">
+        <div class="event-row">
+          <div class="event-dot"></div>
+          <div>
+            <div class="event-time">${esc(time)}</div>
+            <div class="event-title">${esc(ev.summary||"Sem título")}</div>
+            ${ev.location ? `<div class="event-loc">📍 ${esc(ev.location)}</div>` : ""}
+          </div>
+        </div>
+      </div>`;
+    }).join("");
+  } catch(e) {
+    el.innerHTML = "<div class='empty'>⚠️ Não foi possível carregar a agenda.</div>";
+  }
+}
+
+// ── Gmail ────────────────────────────────────────────────────────────────────
+async function loadEmails() {
+  const el    = document.getElementById("emailContent");
+  const badge = document.getElementById("emailCount");
+  el.innerHTML = "<div class='loading'><span class='spinner'></span>Carregando...</div>";
+  badge.style.display = "none";
+
+  try {
+    const resp = await fetch("/api/gmail");
+    if (!resp.ok) throw new Error();
+    const data    = await resp.json();
+    const threads = data.threads || [];
+
+    if (!threads.length) {
+      el.innerHTML = "<div class='empty'>✅ Inbox zero!</div>";
+      return;
+    }
+
+    const total         = data.total || threads.length;
+    badge.textContent   = total > 99 ? "99+" : total;
+    badge.style.display = "inline-block";
+
+    // Classify
+    const summaries = threads.map(t => ({
+      subject: (t.subject||"").slice(0,80),
+      sender:  (t.sender||"").slice(0,60),
+      snippet: (t.snippet||"").slice(0,120),
+    }));
+
+    let classified = threads.map(() => ({label:"Info",cls:"tag-info"}));
+    try {
+      const cr = await fetch("/api/classify", {
+        method:  "POST",
+        headers: {"Content-Type":"application/json"},
+        body:    JSON.stringify({emails: summaries}),
+      });
+      const raw = await cr.json();
+      if (Array.isArray(raw) && raw.length >= threads.length) {
+        classified = raw.slice(0, threads.length).map(c => {
+          const tag = c.tag||"info";
+          return {
+            label: tag==="acao"?"Ação":tag==="info"?"Info":"Notif",
+            cls:   tag==="acao"?"tag-acao":tag==="info"?"tag-info":"tag-notif",
+          };
+        });
+      }
+    } catch(e) { /* keep defaults */ }
+
+    el.innerHTML = threads.map((t, i) => {
+      const c    = classified[i]||{label:"Info",cls:"tag-info"};
+      const name = (t.sender||"").replace(/<[^>]*>/g,"").replace(/"/g,"").trim().slice(0,32)||"?";
+      return `<div class="email-item">
+        <div class="email-header">
+          <div class="email-sender">${esc(name)}</div>
+          <span class="email-tag ${c.cls}">${c.label}</span>
+        </div>
+        <div class="email-subject">${esc((t.subject||"").slice(0,65))}</div>
+        <div class="email-snippet">${esc((t.snippet||"").slice(0,130))}</div>
+      </div>`;
+    }).join("");
+
+  } catch(e) {
+    el.innerHTML = "<div class='empty'>⚠️ Não foi possível carregar e-mails.</div>";
+  }
+}
+
+// ── Load all ─────────────────────────────────────────────────────────────────
+function loadAll() {
+  const btn = document.getElementById("reloadBtn");
+  if (btn) { btn.disabled = true; btn.textContent = "↻ Atualizando..."; }
+  Promise.all([loadCalendar(), loadEmails()]).finally(() => {
+    if (btn) { btn.disabled = false; btn.textContent = "↻ Atualizar"; }
+  });
+}
+
+init();
+</script>
+</body>
+</html>
