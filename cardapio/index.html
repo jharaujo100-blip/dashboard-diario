@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fffaf3">
+<title>Cardápio do dia</title>
+<style>
+  :root {
+    --bg:#fffaf3; --card:#ffffff; --text:#2b2118; --muted:#85766a; --line:#eadfd2;
+    --accent:#c2410c; --accent-soft:#ffedd5; --ok:#15803d; --err:#b91c1c;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body {
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    background:var(--bg); color:var(--text); font-size:20px; line-height:1.4;
+    padding:16px 16px calc(32px + env(safe-area-inset-bottom));
+    max-width:560px; margin:0 auto;
+  }
+  header { text-align:center; margin:8px 0 18px; }
+  .nav { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .nav button {
+    width:52px; height:52px; border-radius:50%; border:1px solid var(--line);
+    background:var(--card); font-size:24px; color:var(--accent);
+  }
+  .dia { flex:1; }
+  .dia .sem { font-size:15px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); }
+  .dia .data { font-size:26px; font-weight:700; }
+  .hoje { display:inline-block; margin-top:6px; font-size:14px; background:var(--accent-soft);
+    color:var(--accent); padding:2px 10px; border-radius:99px; }
+  .voltar { margin-top:6px; background:none; border:none; color:var(--accent);
+    font-size:15px; text-decoration:underline; }
+  .refeicao { background:var(--card); border:1px solid var(--line); border-radius:18px;
+    padding:18px; margin-bottom:14px; }
+  .refeicao h2 { font-size:15px; text-transform:uppercase; letter-spacing:.08em;
+    color:var(--accent); margin-bottom:10px; }
+  .prato { font-size:26px; font-weight:700; line-height:1.25; white-space:pre-wrap; }
+  .acomp { margin-top:8px; color:#4a3d32; white-space:pre-wrap; }
+  .vazio { color:var(--muted); font-style:italic; }
+  label { display:block; font-size:14px; color:var(--muted); margin:10px 0 4px; }
+  input[type=text], input[type=password], textarea {
+    width:100%; font:inherit; font-size:18px; padding:12px; border:1px solid var(--line);
+    border-radius:12px; background:#fff; color:var(--text);
+  }
+  textarea { resize:vertical; min-height:72px; }
+  .acoes { display:flex; gap:10px; margin-top:6px; }
+  .btn { flex:1; padding:15px; border-radius:14px; border:1px solid var(--accent);
+    background:var(--accent); color:#fff; font-size:18px; font-weight:600; }
+  .btn.sec { background:#fff; color:var(--accent); }
+  .btn:disabled { opacity:.5; }
+  #editar { display:block; width:100%; margin-top:6px; }
+  #msg { text-align:center; min-height:24px; margin-top:12px; font-size:16px; }
+  #msg.ok { color:var(--ok); } #msg.err { color:var(--err); }
+  .hidden { display:none !important; }
+  #pinBox { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:18px; margin-bottom:14px; }
+  #pinBox input { letter-spacing:.5em; text-align:center; font-size:26px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="nav">
+    <button id="ant" aria-label="Dia anterior">‹</button>
+    <div class="dia">
+      <div class="sem" id="sem"></div>
+      <div class="data" id="dataTxt"></div>
+      <span class="hoje" id="tagHoje">Hoje</span>
+      <button class="voltar hidden" id="irHoje">Voltar para hoje</button>
+    </div>
+    <button id="prox" aria-label="Próximo dia">›</button>
+  </div>
+</header>
+
+<!-- Visualização -->
+<main id="vista">
+  <section class="refeicao">
+    <h2>☕ Café da manhã</h2>
+    <div class="prato" id="v_cafe_p"></div>
+    <div class="acomp" id="v_cafe_a"></div>
+  </section>
+  <section class="refeicao">
+    <h2>🍽️ Almoço</h2>
+    <div class="prato" id="v_alm_p"></div>
+    <div class="acomp" id="v_alm_a"></div>
+  </section>
+  <button class="btn sec" id="editar">✏️ Editar cardápio</button>
+</main>
+
+<!-- PIN (só na edição) -->
+<section id="pinBox" class="hidden">
+  <label for="pin">Digite o PIN para editar</label>
+  <input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8">
+  <div class="acoes">
+    <button class="btn sec" id="pinCancelar">Cancelar</button>
+    <button class="btn" id="pinOk">Entrar</button>
+  </div>
+</section>
+
+<!-- Edição -->
+<form id="edicao" class="hidden">
+  <section class="refeicao">
+    <h2>☕ Café da manhã</h2>
+    <label for="e_cafe_p">Prato principal</label>
+    <textarea id="e_cafe_p" maxlength="300"></textarea>
+    <label for="e_cafe_a">Acompanhamentos</label>
+    <textarea id="e_cafe_a" maxlength="300"></textarea>
+  </section>
+  <section class="refeicao">
+    <h2>🍽️ Almoço</h2>
+    <label for="e_alm_p">Prato principal</label>
+    <textarea id="e_alm_p" maxlength="300"></textarea>
+    <label for="e_alm_a">Acompanhamentos</label>
+    <textarea id="e_alm_a" maxlength="300"></textarea>
+  </section>
+  <div class="acoes">
+    <button type="button" class="btn sec" id="cancelar">Cancelar</button>
+    <button type="submit" class="btn" id="salvar">Salvar</button>
+  </div>
+</form>
+
+<div id="msg" role="status"></div>
+
+<script>
+// Configuração pública do Supabase (a chave "publishable" só permite o que as regras RLS liberam).
+const SUPABASE_URL = "https://qlykiytqapoojpppvhnt.supabase.co";
+const SUPABASE_KEY = "sb_publishable_Vdifn1Vs1M3hWDK3HvdnUA_tnNT0VOv";
+
+const $ = id => document.getElementById(id);
+const H = { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY, "Content-Type": "application/json" };
+const DIAS = ["domingo","segunda-feira","terça-feira","quarta-feira","quinta-feira","sexta-feira","sábado"];
+const MESES = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+
+function hojeISO() {
+  // Data local do aparelho (Brasil), no formato AAAA-MM-DD
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+}
+function addDias(iso, n) {
+  const [y,m,d] = iso.split("-").map(Number);
+  const dt = new Date(y, m-1, d + n);
+  return dt.getFullYear() + "-" + String(dt.getMonth()+1).padStart(2,"0") + "-" + String(dt.getDate()).padStart(2,"0");
+}
+
+let dataSel = hojeISO();
+let cardapio = { cafe:{prato:"",acomp:""}, almoco:{prato:"",acomp:""} };
+let pinAtual = sessionStorage.getItem("cardapio_pin") || "";
+
+function msg(t, tipo) { const m = $("msg"); m.textContent = t || ""; m.className = tipo || ""; }
+
+function mostrarDia() {
+  const [y,m,d] = dataSel.split("-").map(Number);
+  const dt = new Date(y, m-1, d);
+  $("sem").textContent = DIAS[dt.getDay()];
+  $("dataTxt").textContent = d + " de " + MESES[m-1];
+  const eHoje = dataSel === hojeISO();
+  $("tagHoje").classList.toggle("hidden", !eHoje);
+  $("irHoje").classList.toggle("hidden", eHoje);
+}
+
+function preencher(el, texto, aviso) {
+  el.textContent = texto || "";
+  el.classList.toggle("vazio", !texto);
+  if (!texto && aviso) el.textContent = aviso;
+}
+
+function mostrarCardapio() {
+  preencher($("v_cafe_p"), cardapio.cafe.prato, "Ainda não definido");
+  preencher($("v_cafe_a"), cardapio.cafe.acomp, "");
+  preencher($("v_alm_p"),  cardapio.almoco.prato, "Ainda não definido");
+  preencher($("v_alm_a"),  cardapio.almoco.acomp, "");
+}
+
+async function carregar() {
+  mostrarDia();
+  msg("");
+  try {
+    const r = await fetch(SUPABASE_URL + "/rest/v1/cardapio?select=refeicao,prato,acompanhamentos&data=eq." + dataSel, { headers: H });
+    if (!r.ok) throw new Error(r.status);
+    const linhas = await r.json();
+    cardapio = { cafe:{prato:"",acomp:""}, almoco:{prato:"",acomp:""} };
+    for (const l of linhas) {
+      const k = l.refeicao === "cafe" ? "cafe" : "almoco";
+      cardapio[k] = { prato: l.prato || "", acomp: l.acompanhamentos || "" };
+    }
+    mostrarCardapio();
+  } catch (e) {
+    msg("Não consegui carregar o cardápio. Verifique a internet e tente de novo.", "err");
+  }
+}
+
+function vista(qual) {
+  $("vista").classList.toggle("hidden", qual !== "vista");
+  $("pinBox").classList.toggle("hidden", qual !== "pin");
+  $("edicao").classList.toggle("hidden", qual !== "edicao");
+}
+
+function abrirEdicao() {
+  $("e_cafe_p").value = cardapio.cafe.prato;  $("e_cafe_a").value = cardapio.cafe.acomp;
+  $("e_alm_p").value  = cardapio.almoco.prato; $("e_alm_a").value  = cardapio.almoco.acomp;
+  vista("edicao"); msg("");
+}
+
+$("ant").onclick  = () => { dataSel = addDias(dataSel, -1); carregar(); };
+$("prox").onclick = () => { dataSel = addDias(dataSel,  1); carregar(); };
+$("irHoje").onclick = () => { dataSel = hojeISO(); carregar(); };
+
+$("editar").onclick = () => {
+  if (pinAtual) { abrirEdicao(); } else { vista("pin"); $("pin").value = ""; $("pin").focus(); msg(""); }
+};
+$("pinCancelar").onclick = () => vista("vista");
+$("pinOk").onclick = () => {
+  const p = $("pin").value.trim();
+  if (!p) return;
+  pinAtual = p;           // o PIN só é conferido no servidor, ao salvar
+  abrirEdicao();
+};
+$("cancelar").onclick = () => { vista("vista"); msg(""); };
+
+async function rpcSalvar(refeicao, prato, acomp) {
+  const r = await fetch(SUPABASE_URL + "/rest/v1/rpc/salvar_cardapio", {
+    method: "POST", headers: H,
+    body: JSON.stringify({ p_pin: pinAtual, p_data: dataSel, p_refeicao: refeicao, p_prato: prato, p_acomp: acomp })
+  });
+  const corpo = await r.json().catch(() => null);
+  if (!r.ok) throw new Error((corpo && corpo.message) || r.status);
+  if (corpo !== "ok") throw new Error("status:" + corpo);
+  return corpo;
+}
+
+$("edicao").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const btn = $("salvar"); btn.disabled = true; msg("Salvando...");
+  try {
+    await rpcSalvar("cafe",   $("e_cafe_p").value.trim(), $("e_cafe_a").value.trim());
+    await rpcSalvar("almoco", $("e_alm_p").value.trim(),  $("e_alm_a").value.trim());
+    sessionStorage.setItem("cardapio_pin", pinAtual);
+    await carregar();
+    vista("vista"); msg("Cardápio salvo ✔", "ok");
+  } catch (e) {
+    const t = String(e.message || e);
+    if (t === "status:pin_incorreto" || t === "status:bloqueado") {
+      pinAtual = ""; sessionStorage.removeItem("cardapio_pin");
+      vista("pin"); $("pin").value = "";
+      msg(t === "status:bloqueado" ? "Muitas tentativas. Aguarde 10 minutos." : "PIN incorreto.", "err");
+    } else {
+      msg("Não consegui salvar. Tente de novo.", "err");
+    }
+  } finally { btn.disabled = false; }
+});
+
+carregar();
+// Atualiza sozinho ao voltar para a aba (a empregada vê a mudança sem recarregar)
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && $("vista") && !$("vista").classList.contains("hidden")) carregar();
+});
+</script>
+</body>
+</html>
